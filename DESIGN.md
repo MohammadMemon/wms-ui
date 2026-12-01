@@ -43,5 +43,7 @@ The warehouse is modeled as a 5×5 grid (`A1`–`E5`) with `A1` reserved as a tr
 ## Trade-offs & Deferred Work
 
 - **Polling vs WebSockets**: 3-second polling (paused when `document.hidden`) satisfies the ≤5-second multi-session sync requirement with zero broker infrastructure; WebSockets/SSE can replace it if sub-second push is needed later.
-- **Token Auth**: DRF `TokenAuthentication` is simple and stateless-friendly for evaluation; token expiry/rotation can be added if long-lived session policies are required.
+- **Token Auth**: DRF `TokenAuthentication` is simple and stateless-friendly for evaluation, but tokens are stored in `localStorage` (XSS exposure), do not expire automatically, and are shared per user across concurrent sessions (logging out in one browser revokes the token for all sessions of that user). Login throttling is also deferred.
+- **SQLite vs Postgres Concurrency**: `select_for_update()` is a no-op on SQLite (which serializes writes at the database level) and acquires row-level locks on PostgreSQL; unique constraints + `IntegrityError` → `409 Conflict` protect against concurrent duplicate loads or shifts on both engines.
+- **User Role Changes**: Self-deletion and deleting/demoting the last admin are blocked. Role updates via `PATCH /api/users/<id>/` revoke the user's token but do not sync `is_staff`/`is_superuser` (access control is enforced via `User.role` in DRF permissions), and an admin can demote themselves if another admin exists.
 - **Mobile**: Responsive grid, scrollable tables (`overflow-x-auto`), and wrapping navigation verified at `375×812` in Playwright; no native offline queue.
