@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+debug.log
+*.tsbuildinfo
+playwright-report/
+playwright-report.json
+test-results/
+blob-report/
